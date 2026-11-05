@@ -1,0 +1,2 @@
+export type FileItem={id:string;name:string;size:string;type:string;folder:string;newName:string;confidence:'High'|'Medium'|'Low';subject:string;snippet:string;duplicate?:boolean;excluded?:boolean};
+export type Session={id:string;date:string;folder:string;count:number;mode:string;changes:{from:string;to:string}[]};

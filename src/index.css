@@ -1,0 +1,19 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+:root{font-family:'Plus Jakarta Sans',sans-serif;color:#171827;background:#f8f9fc;font-synthesis:none;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}body{margin:0;min-width:320px}button,input,select{font:inherit}button{cursor:pointer}
+.dark body{background:#10111b;color:#f4f4fa}
+.card{background:white;border:1px solid #eceef4;border-radius:20px;box-shadow:0 5px 22px rgba(23,24,39,.035)}
+.dark .card{background:#191b29;border-color:#292c3e;box-shadow:none}
+.muted{color:#85899c}.dark .muted{color:#9b9eb1}
+.field{border:1px solid #e6e8f0;border-radius:12px;padding:11px 13px;background:transparent;outline:none;width:100%}.field:focus{border-color:#818cf8;box-shadow:0 0 0 3px #4f46e51a}
+.dark .field{border-color:#34374a;color:#f4f4fa}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:11px 16px;font-weight:700;font-size:13px;transition:.18s}.btn-primary{background:#4f46e5;color:white}.btn-primary:hover{background:#4338ca;transform:translateY(-1px)}.btn-soft{background:#f0efff;color:#4f46e5}.dark .btn-soft{background:#292849;color:#b7b4ff}.btn-ghost{color:#6b7085}.btn-ghost:hover{background:#f2f3f8}.dark .btn-ghost:hover{background:#292c3e}
+.badge{display:inline-flex;align-items:center;border-radius:999px;padding:4px 8px;font-size:10px;font-weight:800;letter-spacing:.02em}
+
+/* User-selectable accent palettes and compact density. */
+:root[data-accent="blue"] .btn-primary{background:#2563eb}:root[data-accent="blue"] .btn-primary:hover{background:#1d4ed8}
+:root[data-accent="violet"] .btn-primary{background:#7c3aed}:root[data-accent="violet"] .btn-primary:hover{background:#6d28d9}
+:root[data-accent="emerald"] .btn-primary{background:#059669}:root[data-accent="emerald"] .btn-primary:hover{background:#047857}
+:root[data-accent="rose"] .btn-primary{background:#e11d48}:root[data-accent="rose"] .btn-primary:hover{background:#be123c}
+:root[data-accent="amber"] .btn-primary{background:#d97706}:root[data-accent="amber"] .btn-primary:hover{background:#b45309}
+:root[data-density="compact"] .card{border-radius:14px}:root[data-density="compact"] .btn{padding:8px 12px}:root[data-density="compact"] .field{padding:8px 10px}
