@@ -3,7 +3,6 @@ import {
   LayoutDashboard,
   FolderTree,
   Tags,
-  Compass,
   History,
   Settings,
   FolderOpen,
@@ -39,7 +38,7 @@ import {
   HistoryMove
 } from './services/http';
 
-type ActivePage = 'dashboard' | 'organize' | 'subjects' | 'autodiscover' | 'history' | 'settings';
+type ActivePage = 'dashboard' | 'organize' | 'subjects' | 'history' | 'settings';
 
 function formatBytes(bytes: number): string {
   if (bytes === 0) return '0 B';
@@ -76,7 +75,7 @@ export default function App() {
   const [sourceDir, setSourceDir] = useState<string>('');
   const [destDir, setDestDir] = useState<string>('');
   const [useCustomDest, setUseCustomDest] = useState(false);
-  const [organizeMode, setOrganizeMode] = useState<'subject' | 'autodiscover' | 'type'>('subject');
+  const [organizeMode, setOrganizeMode] = useState<'subject' | 'type'>('subject');
   const [detectDupes, setDetectDupes] = useState(true);
   const [smartRename, setSmartRename] = useState(false);
   const [excludedExts, setExcludedExts] = useState('tmp, log, bak');
@@ -109,11 +108,6 @@ export default function App() {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [isApplying, setIsApplying] = useState(false);
 
-  // Auto-discover state
-  const [discoverFolder, setDiscoverFolder] = useState('');
-  const [isDiscovering, setIsDiscovering] = useState(false);
-  const [discoveredClusters, setDiscoveredClusters] = useState<any[]>([]);
-
   const notify = (message: string, type: 'info' | 'success' | 'error' = 'info') => {
     setStatusNotice({ message, type });
     setTimeout(() => setStatusNotice(null), 4000);
@@ -138,7 +132,6 @@ export default function App() {
       setSettings(s);
       if (!sourceDir && s.default_source) setSourceDir(s.default_source);
       if (!destDir && s.default_destination) setDestDir(s.default_destination);
-      if (!discoverFolder && s.default_source) setDiscoverFolder(s.default_source);
 
       const subjs = await httpApi.getSubjects();
       setSubjects(subjs);
@@ -148,21 +141,20 @@ export default function App() {
     } catch {
       setBackendConnected(false);
     }
-  }, [sourceDir, destDir, discoverFolder]);
+  }, [sourceDir, destDir]);
 
   useEffect(() => {
     void refreshAll();
   }, [refreshAll]);
 
   // Desktop folder picker bridge
-  const pickFolder = async (target: 'source' | 'dest' | 'discover') => {
+  const pickFolder = async (target: 'source' | 'dest') => {
     if (window.sortwiseDesktop) {
       try {
         const path = await window.sortwiseDesktop.chooseFolder();
         if (path) {
           if (target === 'source') setSourceDir(path);
           else if (target === 'dest') setDestDir(path);
-          else if (target === 'discover') setDiscoverFolder(path);
           notify(`Selected folder: ${path}`, 'success');
         }
       } catch (err) {
@@ -175,9 +167,8 @@ export default function App() {
 
   // Create preview
   const handleScanPreview = async (
-    overrideMode?: 'subject' | 'autodiscover' | 'type',
-    sourceOverride?: string,
-    customClusters?: Array<{ category: string; subcategory?: string; keywords?: string[] }>
+    overrideMode?: 'subject' | 'type',
+    sourceOverride?: string
   ) => {
     const targetSource = (sourceOverride !== undefined ? sourceOverride : sourceDir).trim();
     if (!targetSource) {
@@ -194,8 +185,7 @@ export default function App() {
         mode,
         smart_rename: smartRename,
         detect_duplicates: detectDupes,
-        excluded_extensions: excludedExts.split(',').map(x => x.trim()).filter(Boolean),
-        custom_clusters: customClusters
+        excluded_extensions: excludedExts.split(',').map(x => x.trim()).filter(Boolean)
       });
       if (resp.file_count === 0) {
         notify('No eligible files found in selected folder.', 'info');
@@ -358,45 +348,6 @@ export default function App() {
     }
   };
 
-  // Auto-discover analysis
-  const handleRunAutoDiscover = async () => {
-    if (!discoverFolder.trim()) {
-      notify('Please choose a folder to analyze.', 'error');
-      return;
-    }
-    setIsDiscovering(true);
-    setDiscoveredClusters([]);
-    try {
-      const resp = await httpApi.preview({
-        source: discoverFolder.trim(),
-        mode: 'autodiscover',
-        detect_duplicates: true
-      });
-
-      // Group preview files into discovered clusters
-      const groups: Record<string, any> = {};
-      resp.files.forEach(f => {
-        const key = f.category + ' / ' + f.subcategory;
-        if (!groups[key]) {
-          groups[key] = {
-            category: f.category,
-            subcategory: f.subcategory,
-            confidence: f.confidence,
-            files: []
-          };
-        }
-        groups[key].files.push(f);
-      });
-
-      setDiscoveredClusters(Object.values(groups));
-      notify(`Discovered ${Object.keys(groups).length} categories across ${resp.file_count} documents.`, 'success');
-    } catch (err: any) {
-      notify(err.message || 'Auto-discovery analysis failed', 'error');
-    } finally {
-      setIsDiscovering(false);
-    }
-  };
-
   // Save Settings
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -477,7 +428,6 @@ export default function App() {
             { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
             { id: 'organize', label: 'Organize Files', icon: FolderTree },
             { id: 'subjects', label: 'Subject Mode', icon: Tags },
-            { id: 'autodiscover', label: 'Auto-Discover', icon: Compass },
             { id: 'history', label: 'History & Undo', icon: History },
             { id: 'settings', label: 'Settings', icon: Settings }
           ].map(item => {
@@ -555,7 +505,6 @@ export default function App() {
               {page === 'dashboard' && 'Application Dashboard'}
               {page === 'organize' && 'Organize Files'}
               {page === 'subjects' && 'Subject Mode Manager'}
-              {page === 'autodiscover' && 'Auto-Discover Categories'}
               {page === 'history' && 'Sorting History & Undo'}
               {page === 'settings' && 'System Settings'}
             </h1>
@@ -846,28 +795,23 @@ export default function App() {
                   <label className="block text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                     Organization Mode
                   </label>
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-2 gap-3">
                     {[
                       {
                         id: 'subject',
                         title: 'Subject Mode',
-                        desc: 'AI document understanding using configured subjects'
-                      },
-                      {
-                        id: 'autodiscover',
-                        title: 'Auto-Discover Mode',
-                        desc: 'TF-IDF clustering and automatic category discovery'
+                        desc: 'AI document understanding using configured subjects.'
                       },
                       {
                         id: 'type',
                         title: 'By File Type',
-                        desc: 'Organize by document format (PDF, Word, Code, Images)'
+                        desc: 'Organize documents by their file formats, such as PDF, Word, Code and Images.'
                       }
                     ].map(m => (
                       <button
                         key={m.id}
                         type="button"
-                        onClick={() => setOrganizeMode(m.id as any)}
+                        onClick={() => setOrganizeMode(m.id as 'subject' | 'type')}
                         className={`rounded border p-3 text-left transition-colors ${
                           organizeMode === m.id
                             ? 'border-zinc-900 bg-zinc-50 dark:border-zinc-100 dark:bg-zinc-800/80 font-semibold text-zinc-900 dark:text-white'
@@ -1449,107 +1393,6 @@ export default function App() {
                       </button>
                     </div>
                   </form>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ===================== AUTO-DISCOVER VIEW ===================== */}
-          {page === 'autodiscover' && (
-            <div className="mx-auto max-w-5xl space-y-6">
-              <div className="card p-5 space-y-4">
-                <div>
-                  <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">Automatic Category Discovery</h2>
-                  <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                    Analyze unstructured folders without forcing them into predefined subjects. SortWise clusters related documents using TF-IDF and uses Ollama to synthesize meaningful category names.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-[1fr_auto] gap-2">
-                  <input
-                    type="text"
-                    className="field"
-                    placeholder="Folder path to analyze..."
-                    value={discoverFolder}
-                    onChange={e => setDiscoverFolder(e.target.value)}
-                  />
-                  <button onClick={() => void pickFolder('discover')} className="btn btn-soft">
-                    <FolderOpen size={14} /> Browse
-                  </button>
-                </div>
-
-                <div className="flex justify-end">
-                  <button
-                    onClick={() => void handleRunAutoDiscover()}
-                    disabled={isDiscovering || !discoverFolder.trim()}
-                    className="btn btn-primary"
-                  >
-                    {isDiscovering ? (
-                      <>
-                        <RefreshCw size={14} className="animate-spin" /> Analyzing Documents & Clusters...
-                      </>
-                    ) : (
-                      <>
-                        <Compass size={14} /> Analyze & Discover Categories
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Discovered Clusters Grid */}
-              {discoveredClusters.length > 0 && (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
-                      Discovered Categories ({discoveredClusters.length})
-                    </div>
-                    <button
-                      onClick={() => {
-                        setSourceDir(discoverFolder);
-                        setOrganizeMode('autodiscover');
-                        setPage('organize');
-                        const clusters = discoveredClusters.map(c => ({
-                          category: c.category,
-                          subcategory: c.subcategory || '',
-                          keywords: []
-                        }));
-                        void handleScanPreview('autodiscover', discoverFolder, clusters);
-                      }}
-                      className="btn btn-primary !py-1 !text-xs"
-                    >
-                      Organize with this structure <ChevronRight size={13} />
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    {discoveredClusters.map((cluster, idx) => (
-                      <div key={idx} className="card p-4 space-y-2">
-                        <div className="flex items-center justify-between border-b border-zinc-200 pb-2 dark:border-zinc-800">
-                          <div className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
-                            {cluster.category} {cluster.subcategory && `› ${cluster.subcategory}`}
-                          </div>
-                          <span className="badge bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-                            {cluster.files.length} documents
-                          </span>
-                        </div>
-
-                        <div className="text-[11px] text-zinc-400">Sample Documents:</div>
-                        <ul className="text-xs space-y-1 font-mono text-zinc-700 dark:text-zinc-300">
-                          {cluster.files.slice(0, 4).map((f: any, fIdx: number) => (
-                            <li key={fIdx} className="truncate max-w-[360px]">
-                              • {f.old_name}
-                            </li>
-                          ))}
-                          {cluster.files.length > 4 && (
-                            <li className="text-[11px] text-zinc-400 font-sans">
-                              +{cluster.files.length - 4} more files
-                            </li>
-                          )}
-                        </ul>
-                      </div>
-                    ))}
-                  </div>
                 </div>
               )}
             </div>

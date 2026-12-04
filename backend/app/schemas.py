@@ -1,15 +1,14 @@
 from pydantic import BaseModel, Field
-from typing import Literal, Optional, List, Dict, Any
+from typing import Literal, Optional, List
 
 class PreviewRequest(BaseModel):
     source: str
     destination: Optional[str] = None
-    mode: Literal["subject", "autodiscover", "type", "ai"] = "subject"
+    mode: Literal["subject", "type", "ai"] = "subject"
     selected_subjects: Optional[List[str]] = None
     smart_rename: bool = False
     detect_duplicates: bool = True
     excluded_extensions: List[str] = Field(default_factory=list)
-    custom_clusters: Optional[List[Dict[str, Any]]] = None
 
 class FileOverride(BaseModel):
     relative_path: str

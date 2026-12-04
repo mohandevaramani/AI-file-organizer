@@ -1,18 +1,74 @@
 {
-  "name": "sortwise-desktop",
+  "name": "sortwise",
   "version": "2.0.0",
   "description": "SortWise - Offline AI File Organizer Desktop App",
+  "author": "SortWise",
   "private": true,
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
     "dev": "concurrently \"npm:ui\" \"npm:desktop\"",
     "ui": "cd .. && npm run dev",
-    "desktop": "wait-on http://localhost:5173 && electron ."
+    "desktop": "wait-on http://localhost:5173 && electron .",
+    "dist:win": "electron-builder --win --x64"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
     "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
     "wait-on": "^8.0.1"
+  },
+  "build": {
+    "appId": "com.sortwise.organizer",
+    "productName": "SortWise AI File Organizer",
+    "executableName": "SortWise",
+    "asar": true,
+    "directories": {
+      "output": "../release-build"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "assets/**/*",
+      {
+        "from": "../dist",
+        "to": "dist"
+      }
+    ],
+    "extraResources": [
+      {
+        "from": "../backend/dist/sortwise-backend",
+        "to": "backend"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "artifactName": "SortWise Setup.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "SortWise",
+      "runAfterFinish": true,
+      "uninstallDisplayName": "SortWise AI File Organizer",
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "SortWise Portable.exe"
+    }
   }
 }

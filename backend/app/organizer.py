@@ -9,7 +9,6 @@ import logging
 
 from .extractors import extract_document_text
 from .ollama_client import classify_document
-from .clustering import auto_discover_clusters
 from .db import get_active_subjects, get_setting
 
 logger = logging.getLogger("sortwise.organizer")

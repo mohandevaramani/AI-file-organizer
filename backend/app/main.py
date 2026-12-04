@@ -24,7 +24,6 @@ from .db import (
 )
 from .extractors import extract_document_text
 from .ollama_client import check_ollama_status, classify_document
-from .clustering import auto_discover_clusters
 from .organizer import (
     safe_resolve_folder, validate_safe_filename, validate_target_folder,
     scan_files, sha256_file, build_nested_target_folder, generate_smart_rename,
@@ -237,138 +236,55 @@ def create_preview(req: PreviewRequest):
     hashes = defaultdict(list)
     classified_files = []
 
-    # If custom reviewed clusters were provided from Auto-Discover, use them directly
-    if req.custom_clusters:
-        scanned_map = {str(p.relative_to(src_folder)): (p, st) for p, st in scanned}
-        for cluster in req.custom_clusters:
-            cat = cluster.get("category", "General")
-            subcat = cluster.get("subcategory", "General")
-            conf = float(cluster.get("confidence", 0.85))
-            target_folder = f"{cat}/{subcat}" if subcat and subcat != "General" else cat
+    # Subject Mode or Type Mode
+    for p, st in scanned:
+        rel_path = str(p.relative_to(src_folder))
+        digest = sha256_file(p) if req.detect_duplicates else None
+        if digest:
+            hashes[digest].append(rel_path)
 
-            for doc in cluster.get("files", []):
-                rel_path = doc.get("relative_path")
-                if rel_path in scanned_map:
-                    p, st = scanned_map[rel_path]
-                    digest = sha256_file(p) if req.detect_duplicates else None
-                    if digest:
-                        hashes[digest].append(rel_path)
+        text, method, ext_status = extract_document_text(p)
 
-                    new_name = generate_smart_rename(p, cat, subcat) if req.smart_rename else p.name
-                    classified_files.append({
-                        "relative_path": rel_path,
-                        "old_name": p.name,
-                        "new_name": new_name,
-                        "category": cat,
-                        "subcategory": subcat,
-                        "subject": cat,
-                        "target_folder": target_folder,
-                        "size": st.st_size,
-                        "confidence": conf,
-                        "method": "auto_discover",
-                        "extraction_status": "success",
-                        "duplicate": False,
-                        "duplicate_group": None,
-                        "excluded": False
-                    })
+        if req.mode == "type":
+            ext = p.suffix.lower()
+            from .organizer import EXTENSION_TYPE_MAP
+            cat = EXTENSION_TYPE_MAP.get(ext, "Other")
+            subcat = ext.lstrip(".").upper() or "General"
+            conf = 1.0
+            method = "file_type"
+        elif not ollama_ready:
+            from .ollama_client import classify_with_heuristics
+            res = classify_with_heuristics(p.name, text, active_subjects)
+            cat = res["subject"]
+            subcat = res["subcategory"]
+            conf = res["confidence"]
+            method = res.get("method", "heuristic")
+        else:
+            res = classify_document(p.name, text, active_subjects, ollama_url, ollama_model)
+            cat = res["subject"]
+            subcat = res["subcategory"]
+            conf = res["confidence"]
+            method = res.get("method", "ollama_ai")
 
-    # Auto-Discover Mode (generate new clusters)
-    elif req.mode == "autodiscover":
-        doc_payloads = []
-        for p, st in scanned:
-            text, method, ext_status = extract_document_text(p)
-            digest = sha256_file(p) if req.detect_duplicates else None
-            rel_path = str(p.relative_to(src_folder))
-            if digest:
-                hashes[digest].append(rel_path)
-            doc_payloads.append({
-                "path": p,
-                "name": p.name,
-                "relative_path": rel_path,
-                "size": st.st_size,
-                "extension": p.suffix.lower(),
-                "text": text,
-                "digest": digest,
-                "extraction_status": ext_status
-            })
+        target_folder = build_nested_target_folder(p, cat, subcat, req.mode)
+        new_name = generate_smart_rename(p, cat, subcat) if req.smart_rename else p.name
 
-        clusters = auto_discover_clusters(doc_payloads, ollama_url, ollama_model, ollama_ready=ollama_ready)
-        for cluster in clusters:
-            cat = cluster["category"]
-            subcat = cluster["subcategory"]
-            conf = cluster["confidence"]
-            target_folder = f"{cat}/{subcat}" if subcat and subcat != "General" else cat
-
-            for doc in cluster["files"]:
-                p = doc["path"]
-                new_name = generate_smart_rename(p, cat, subcat) if req.smart_rename else doc["name"]
-                classified_files.append({
-                    "relative_path": doc["relative_path"],
-                    "old_name": doc["name"],
-                    "new_name": new_name,
-                    "category": cat,
-                    "subcategory": subcat,
-                    "subject": cat,
-                    "target_folder": target_folder,
-                    "size": doc["size"],
-                    "confidence": conf,
-                    "method": "auto_discover",
-                    "extraction_status": doc.get("extraction_status", "success"),
-                    "duplicate": False,
-                    "duplicate_group": None,
-                    "excluded": False
-                })
-
-    else:
-        # Subject Mode or Type Mode
-        for p, st in scanned:
-            rel_path = str(p.relative_to(src_folder))
-            digest = sha256_file(p) if req.detect_duplicates else None
-            if digest:
-                hashes[digest].append(rel_path)
-
-            text, method, ext_status = extract_document_text(p)
-
-            if req.mode == "type":
-                ext = p.suffix.lower()
-                from .organizer import EXTENSION_TYPE_MAP
-                cat = EXTENSION_TYPE_MAP.get(ext, "Other")
-                subcat = ext.lstrip(".").upper() or "General"
-                conf = 1.0
-                method = "file_type"
-            elif not ollama_ready:
-                from .ollama_client import classify_with_heuristics
-                res = classify_with_heuristics(p.name, text, active_subjects)
-                cat = res["subject"]
-                subcat = res["subcategory"]
-                conf = res["confidence"]
-                method = res.get("method", "heuristic")
-            else:
-                res = classify_document(p.name, text, active_subjects, ollama_url, ollama_model)
-                cat = res["subject"]
-                subcat = res["subcategory"]
-                conf = res["confidence"]
-                method = res.get("method", "ollama_ai")
-
-            target_folder = build_nested_target_folder(p, cat, subcat, req.mode)
-            new_name = generate_smart_rename(p, cat, subcat) if req.smart_rename else p.name
-
-            classified_files.append({
-                "relative_path": rel_path,
-                "old_name": p.name,
-                "new_name": new_name,
-                "category": cat,
-                "subcategory": subcat,
-                "subject": cat,
-                "target_folder": target_folder,
-                "size": st.st_size,
-                "confidence": conf,
-                "method": method,
-                "extraction_status": ext_status,
-                "duplicate": False,
-                "duplicate_group": None,
-                "excluded": False
-            })
+        classified_files.append({
+            "relative_path": rel_path,
+            "old_name": p.name,
+            "new_name": new_name,
+            "category": cat,
+            "subcategory": subcat,
+            "subject": cat,
+            "target_folder": target_folder,
+            "size": st.st_size,
+            "confidence": conf,
+            "method": method,
+            "extraction_status": ext_status,
+            "duplicate": False,
+            "duplicate_group": None,
+            "excluded": False
+        })
 
     # Flag and group duplicates
     duplicate_groups = {}

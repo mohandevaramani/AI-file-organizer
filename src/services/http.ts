@@ -1,9 +1,11 @@
 // SortWise HTTP client connecting directly to the local FastAPI service
 
-const BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
+function getBaseUrl(): string {
+  return window.sortwiseDesktop?.apiBaseUrl || import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${BASE}${path}`, {
+  const response = await fetch(`${getBaseUrl()}${path}`, {
     ...init,
     headers: {
       'Content-Type': 'application/json',
@@ -155,7 +157,6 @@ export const httpApi = {
     smart_rename?: boolean;
     detect_duplicates?: boolean;
     excluded_extensions?: string[];
-    custom_clusters?: any[];
   }) => request<PreviewResponse>('/api/organize/preview', {
     method: 'POST',
     body: JSON.stringify(payload)

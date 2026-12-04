@@ -1,4 +1,5 @@
 import os
+import sys
 import sqlite3
 import json
 import uuid
@@ -17,6 +18,20 @@ def get_data_dir() -> Path:
         except Exception:
             pass
 
+    # In frozen Windows builds, prefer %APPDATA%\SortWise if SORTWISE_DATA_DIR is unset
+    if getattr(sys, "frozen", False):
+        appdata = os.environ.get("APPDATA")
+        if appdata:
+            try:
+                p = Path(appdata) / "SortWise"
+                p.mkdir(parents=True, exist_ok=True)
+                test_f = p / ".test_write"
+                test_f.touch()
+                test_f.unlink()
+                return p
+            except Exception:
+                pass
+
     try:
         home_dir = Path.home() / ".sortwise"
         home_dir.mkdir(parents=True, exist_ok=True)
@@ -27,7 +42,7 @@ def get_data_dir() -> Path:
     except Exception:
         pass
 
-    # Safe local fallback inside project folder
+    # Safe local fallback inside project folder (development only)
     local_dir = Path(__file__).resolve().parent.parent / "data"
     local_dir.mkdir(parents=True, exist_ok=True)
     return local_dir
@@ -100,6 +115,14 @@ def run_migrations(conn):
         cursor.execute("ALTER TABLE history_moves ADD COLUMN restored_at TEXT;")
     if "error_detail" not in move_cols:
         cursor.execute("ALTER TABLE history_moves ADD COLUMN error_detail TEXT;")
+
+    # Migrate any obsolete Auto-Discover mode setting to Subject Mode
+    cursor.execute("""
+        UPDATE settings
+        SET value = 'subject'
+        WHERE key IN ('mode', 'default_mode', 'organize_mode')
+          AND LOWER(value) IN ('autodiscover', 'auto-discover', 'auto_discover');
+    """)
 
     conn.commit()
 

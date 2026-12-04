@@ -101,3 +101,18 @@ def test_duplicate_grouping_in_preview(tmp_path):
     non_dupes = [f for f in prev["files"] if not f["duplicate"]]
     assert len(non_dupes) == 1
     assert non_dupes[0]["old_name"] == "unique.txt"
+
+def test_legacy_autodiscover_setting_migrated():
+    from pydantic import ValidationError
+    from app.db import get_connection, run_migrations, get_setting, set_setting
+
+    set_setting("default_mode", "autodiscover")
+    conn = get_connection()
+    try:
+        run_migrations(conn)
+    finally:
+        conn.close()
+    assert get_setting("default_mode") == "subject"
+
+    with pytest.raises(ValidationError):
+        PreviewRequest(source=".", mode="autodiscover")  # type: ignore[arg-type]

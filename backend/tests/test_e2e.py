@@ -68,20 +68,24 @@ def test_full_organize_and_undo_flow():
     finally:
         shutil.rmtree(test_dir, ignore_errors=True)
 
-def test_autodiscover_preview_clustering():
-    test_dir = Path(tempfile.mkdtemp(prefix="sortwise_autodisc_"))
+def test_by_file_type_preview_and_apply():
+    test_dir = Path(tempfile.mkdtemp(prefix="sortwise_type_"))
     try:
-        (test_dir / "ml_1.txt").write_text("neural network machine learning deep learning gradient", encoding="utf-8")
-        (test_dir / "ml_2.txt").write_text("tensorflow pytorch neural network loss epoch", encoding="utf-8")
-        (test_dir / "fin_1.txt").write_text("invoice tax gst payment bill due bank balance", encoding="utf-8")
-        (test_dir / "fin_2.txt").write_text("subtotal invoice amount total payment receipt expense", encoding="utf-8")
+        (test_dir / "report.pdf").write_text("dummy pdf content", encoding="utf-8")
+        (test_dir / "notes.docx").write_text("dummy docx content", encoding="utf-8")
+        (test_dir / "script.py").write_text("print('hello')", encoding="utf-8")
+        (test_dir / "photo.jpg").write_text("dummy image", encoding="utf-8")
 
         prev_req = PreviewRequest(
             source=str(test_dir),
-            mode="autodiscover"
+            mode="type"
         )
         prev_data = create_preview(prev_req)
         assert prev_data["file_count"] == 4
-        assert prev_data["folder_count"] >= 1
+        targets = {f["old_name"]: f["target_folder"] for f in prev_data["files"]}
+        assert targets["report.pdf"] == "PDFs/PDF"
+        assert targets["notes.docx"] == "Word/DOCX"
+        assert targets["script.py"] == "Code/PY"
+        assert targets["photo.jpg"] == "Images/JPG"
     finally:
         shutil.rmtree(test_dir, ignore_errors=True)
