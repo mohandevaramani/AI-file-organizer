@@ -1,5 +1,18 @@
 {
-  "name":"sortwise-desktop","version":"1.0.0","private":true,"main":"main.cjs",
-  "scripts":{"start":"electron .","dev":"concurrently \"npm:ui\" \"npm:desktop\"","ui":"cd .. && npm run dev","desktop":"wait-on http://localhost:5173 && electron ."},
-  "devDependencies":{"concurrently":"^9.1.2","electron":"^33.2.1","wait-on":"^8.0.1"}
+  "name": "sortwise-desktop",
+  "version": "2.0.0",
+  "description": "SortWise - Offline AI File Organizer Desktop App",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dev": "concurrently \"npm:ui\" \"npm:desktop\"",
+    "ui": "cd .. && npm run dev",
+    "desktop": "wait-on http://localhost:5173 && electron ."
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "electron": "^33.2.1",
+    "wait-on": "^8.0.1"
+  }
 }
