@@ -26,9 +26,23 @@ let lastBackendError = '';
 
 const isDev = !app.isPackaged && process.env.VITE_DEV_SERVER === 'true';
 
+function logDesktop(msg) {
+  const line = `${new Date().toISOString()} [Desktop] ${msg}\n`;
+  try {
+    console.log(line.trimEnd());
+  } catch {}
+  try {
+    const dir = app.getPath('userData');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.appendFileSync(path.join(dir, 'desktop.log'), line, 'utf8');
+  } catch {}
+}
+
 // Enforce single instance so desktop shortcut focuses the open app
 const gotLock = app.requestSingleInstanceLock();
+logDesktop(`Startup pid=${process.pid} isPackaged=${app.isPackaged} gotLock=${gotLock} resourcesPath=${process.resourcesPath}`);
 if (!gotLock) {
+  logDesktop('Single instance lock not acquired; quitting.');
   app.quit();
 } else {
   app.on('second-instance', () => {
@@ -127,7 +141,7 @@ function checkBackendHealthy(baseUrl) {
   });
 }
 
-async function waitForBackendReady(baseUrl, maxAttempts = 50, intervalMs = 300) {
+async function waitForBackendReady(baseUrl, maxAttempts = 120, intervalMs = 250) {
   for (let i = 0; i < maxAttempts; i++) {
     if (spawnedByUs && !backendProcess) {
       return false;
@@ -168,13 +182,14 @@ async function startBackend() {
 
   if (app.isPackaged) {
     const exePath = resolvePackagedBackendExe();
+    logDesktop(`Resolved packaged backend: ${exePath}`);
     if (!exePath) {
       lastBackendError = `Packaged backend executable not found at ${path.join(process.resourcesPath, 'backend', 'sortwise-backend.exe')}.`;
-      console.error('[SortWise Desktop]', lastBackendError);
+      logDesktop(lastBackendError);
       return false;
     }
 
-    console.log(`[SortWise Desktop] Starting packaged backend on ${activeApiBaseUrl}...`);
+    logDesktop(`Starting packaged backend on ${activeApiBaseUrl}...`);
     try {
       backendProcess = spawn(exePath, [], {
         cwd: userDataDir,
@@ -183,8 +198,10 @@ async function startBackend() {
         shell: false,
         windowsHide: true
       });
+      logDesktop(`Spawned packaged backend PID=${backendProcess.pid}`);
     } catch (err) {
       lastBackendError = err.message || String(err);
+      logDesktop(`Spawn error: ${lastBackendError}`);
       return false;
     }
   } else {
@@ -225,7 +242,8 @@ async function startBackend() {
     backendProcess = null;
   });
 
-  const isReady = await waitForBackendReady(activeApiBaseUrl, 50, 300);
+  const isReady = await waitForBackendReady(activeApiBaseUrl, 120, 250);
+  logDesktop(`waitForBackendReady(${activeApiBaseUrl}) -> ${isReady} lastBackendError=${lastBackendError}`);
   if (!isReady && !lastBackendError) {
     lastBackendError = `Timed out waiting for local backend service on ${activeApiBaseUrl}.`;
   }
@@ -287,8 +305,10 @@ function createWindow() {
 }
 
 async function bootApplication() {
+  logDesktop('bootApplication() starting...');
   const ready = await startBackend();
   if (!ready) {
+    logDesktop(`Backend startup failed: ${lastBackendError}`);
     const logPath = path.join(app.getPath('userData'), 'backend.log');
     const result = await dialog.showMessageBox({
       type: 'error',
@@ -315,6 +335,7 @@ async function bootApplication() {
 }
 
 app.whenReady().then(async () => {
+  logDesktop(`app.whenReady() fired, gotLock=${gotLock}`);
   if (!gotLock) return;
   await bootApplication();
 

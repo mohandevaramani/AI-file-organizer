@@ -1,6 +1,12 @@
 node_modules/
 dist/
 .venv/
+.venv-pkg/
+backend/.venv-pkg/
+backend/build/
+backend/dist/
+release/
+release-build/
 __pycache__/
 .pytest_cache/
 .env

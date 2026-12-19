@@ -6,6 +6,7 @@ echo ====================================================
 echo.
 
 cd /d "%~dp0"
+set ELECTRON_RUN_AS_NODE=
 
 :: Start backend if not already running
 echo Checking backend service on http://127.0.0.1:8000...

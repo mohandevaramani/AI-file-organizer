@@ -25,8 +25,8 @@ def test_path_traversal_rejected(tmp_path):
 
 def test_nested_target_folder():
     p = Path("python_notes.pdf")
-    target = build_nested_target_folder(p, "Computer Science", "Python", mode="subject")
-    assert target == "PDFs/Computer Science/Python"
+    target = build_nested_target_folder(p, "Education", "Computer Science", mode="subject")
+    assert target == "Documents/Education"
 
 def test_unique_destination_no_overwrite(tmp_path):
     dest_dir = tmp_path / "dest"

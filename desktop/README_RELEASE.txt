@@ -1,5 +1,5 @@
 ====================================================================
-SortWise - AI File Organizer (Windows Desktop Edition v2.0.0)
+SortWise - AI File Organizer (Windows Desktop Edition v2.2.0)
 ====================================================================
 
 Thank you for using SortWise, a 100% local, privacy-first AI file
@@ -12,79 +12,98 @@ organizer for Windows.
                            creates Desktop & Start Menu shortcuts.
 - SortWise Portable.exe  : Standalone portable executable that runs
                            without installation.
-- README.txt             : This setup and user guide.
+- SortWise.exe           : Unpacked desktop executable (inside
+                           win-unpacked) for direct execution.
+- README.txt             : This setup, installation, and transfer guide.
 
 No Python installation, Node.js installation, VS Code, or terminal
-commands are required to run SortWise. The Python FastAPI backend and
-document parsers are bundled inside the application and launch
-automatically when you open SortWise.
+commands are required to run SortWise. The Python FastAPI backend,
+Scikit-learn TF-IDF semantic engine, and document parsers are bundled
+inside the application and launch automatically when you open SortWise.
 
 
-2. SYSTEM REQUIREMENTS
+2. SYSTEM REQUIREMENTS (ANY WINDOWS LAPTOP)
 --------------------------------------------------------------------
 - Operating System : Windows 10 or Windows 11 (64-bit)
-- Disk Space       : ~500 MB for SortWise + ~2.5 GB if installing the
-                     local Llama 3.2 AI model via Ollama
-- RAM              : 8 GB recommended when running local Llama 3.2
+- Disk Space       : ~550 MB for SortWise + ~2.2 GB if installing the
+                     local Llama 3.2 3B AI model via Ollama
+- RAM              : 8 GB recommended when running local Llama 3.2 3B
 
 
-3. OPTIONAL AI PREREQUISITE: OLLAMA + LLAMA 3.2
+3. AI PREREQUISITE: OLLAMA + LLAMA 3.2 3B (FOR LLM CLASSIFICATION)
 --------------------------------------------------------------------
-SortWise works immediately out of the box using built-in offline
-heuristics and extension rules. To enable full local LLM document
-understanding with Llama 3.2:
+SortWise works immediately out of the box using built-in Scikit-learn
+TF-IDF semantic matching and structural rules. To enable full local LLM
+document understanding with Llama 3.2 3B on this or another Windows
+laptop:
 
   Step 1: Download and install Ollama for Windows from:
           https://ollama.com
 
   Step 2: Open Command Prompt or PowerShell once and run:
           ollama pull llama3.2:3b
-          (or: ollama pull llama3.2)
 
   Step 3: Ensure Ollama is running (it runs in the Windows system
           tray automatically after installation, or run `ollama serve`).
 
   Step 4: Open SortWise -> Settings to verify the Ollama Engine shows
-          "Ready" and that your desired model name (e.g. llama3.2:3b or
-          llama3.2:latest) is selected.
+          "Ready" and model "llama3.2:3b" is selected.
 
-Note: If Ollama is not installed or the model is not yet downloaded,
-SortWise displays a clear status banner and continues working cleanly
-using offline heuristic classification without crashing.
+Note: If Ollama is not installed or paused, SortWise displays a clear
+status banner and automatically classifies documents using its bundled
+Scikit-learn TF-IDF + rule-based engine without crashing.
 
 
-4. OPTIONAL OCR FOR SCANNED PDFs & IMAGES
+4. OCR FOR SCANNED PDFs & IMAGES
 --------------------------------------------------------------------
-Text extraction works out of the box for PDFs (text layer), Word
-(.docx), PowerPoint (.pptx), code files, and plain text documents.
-If you want OCR text extraction from scanned image-only PDFs or
-photos, install Tesseract OCR for Windows and ensure `tesseract.exe`
-is on your system PATH.
+Text extraction works out of the box for PDFs, Word (.docx), PowerPoint
+(.pptx), Excel (.xlsx), code files, and plain text documents.
+For scanned PDFs and image documents (e.g., Aadhaar, PAN, marks cards):
+- SortWise automatically uses Windows 10/11 built-in offline OCR
+  (no extra installation required on Windows 10/11 with English OCR).
+- Optionally, if Tesseract OCR is installed on Windows, SortWise will
+  automatically detect and use it as well.
 
 
-5. USER DATA & SQLITE DATABASE LOCATION
+5. CLEAN FOLDER STRUCTURE
 --------------------------------------------------------------------
-All user settings, custom subjects, and sorting/undo history are stored
-safely in your per-user Windows AppData folder:
+SortWise organizes documents by actual content into clean folders:
+  Documents/
+    Education/      (SSLC & PUC marks cards, study notes, CS/Math)
+    Identity/       (Aadhaar, PAN, Passport, Govt IDs)
+    Banking/        (Bank statements, passbooks, transactions)
+    Financial/      (Invoices, bills, tax docs, receipts, salary)
+    Certificates/   (Degree, course completion, official certificates)
+    Office/         (Resumes, CVs, proposals, HR, meeting minutes)
+    Personal/       (Medical records, travel, correspondence)
+    Others/         (Ambiguous or miscellaneous documents)
 
-  %APPDATA%\SortWise AI File Organizer\sortwise.db
+
+6. USER DATA & SQLITE DATABASE LOCATION
+--------------------------------------------------------------------
+All user settings, custom subjects, classification cache, and sorting /
+undo history are stored safely in your per-user Windows AppData folder:
+
+  %APPDATA%\sortwise\sortwise.db
 
 Diagnostic backend logs (if needed for troubleshooting) are written to:
 
-  %APPDATA%\SortWise AI File Organizer\backend.log
-
-Your settings and history are preserved across upgrades and even if you
-uninstall and reinstall SortWise.
+  %APPDATA%\sortwise\backend.log
 
 
-6. INSTALLATION & UNINSTALLATION
+7. INSTALLATION & RUNNING ON ANOTHER WINDOWS LAPTOP
 --------------------------------------------------------------------
-To Install:
-  1. Double-click "SortWise Setup.exe".
-  2. Choose your preferred installation folder.
-  3. Keep Desktop and Start Menu shortcuts checked if desired.
-  4. Launch "SortWise" from your Desktop or Start Menu.
+Option A — Using Installer (Recommended):
+  1. Copy "SortWise Setup.exe" to the target Windows 10/11 laptop.
+  2. Double-click "SortWise Setup.exe" and follow the wizard.
+  3. Launch "SortWise" from the Desktop or Start Menu shortcut.
+  4. (Optional for LLM mode) Install Ollama and run:
+     `ollama pull llama3.2:3b`
+
+Option B — Portable (Zero Installation):
+  1. Copy "SortWise Portable.exe" to a USB drive or folder.
+  2. Double-click "SortWise Portable.exe" to run immediately.
 
 To Uninstall:
-  Open Windows Settings -> Apps -> Installed apps ->
+  Windows Settings -> Apps -> Installed apps ->
   "SortWise AI File Organizer" -> Uninstall.

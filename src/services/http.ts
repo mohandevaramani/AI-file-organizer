@@ -167,7 +167,7 @@ export const httpApi = {
   }),
   getHistory: () => request<HistorySession[]>('/api/history'),
   getHistoryDetail: (session_id: string) => request<{ session_id: string; moves: HistoryMove[] }>(`/api/history/${encodeURIComponent(session_id)}`),
-  undo: (session_id: string) => request<{ restored: number; failed: number; conflicts: number; errors: string[]; status: string }>('/api/history/undo', {
+  undo: (session_id: string) => request<{ restored: number; failed: number; conflicts: number; removed_dirs?: number; errors: string[]; status: string }>('/api/history/undo', {
     method: 'POST',
     body: JSON.stringify({ session_id })
   }),

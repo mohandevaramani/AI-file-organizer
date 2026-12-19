@@ -130,8 +130,12 @@ export default function App() {
 
       const s = await httpApi.getSettings();
       setSettings(s);
-      if (!sourceDir && s.default_source) setSourceDir(s.default_source);
-      if (!destDir && s.default_destination) setDestDir(s.default_destination);
+      if (s.default_source) {
+        setSourceDir(prev => prev || s.default_source);
+      }
+      if (s.default_destination) {
+        setDestDir(prev => prev || s.default_destination);
+      }
 
       const subjs = await httpApi.getSubjects();
       setSubjects(subjs);
@@ -141,7 +145,7 @@ export default function App() {
     } catch {
       setBackendConnected(false);
     }
-  }, [sourceDir, destDir]);
+  }, []);
 
   useEffect(() => {
     void refreshAll();
@@ -236,6 +240,8 @@ export default function App() {
         relative_path: f.relative_path,
         target_folder: f.target_folder,
         new_name: f.new_name,
+        category: f.category,
+        subcategory: f.subcategory,
         excluded: f.excluded || false
       }));
 
@@ -259,7 +265,8 @@ export default function App() {
       if (res.failed > 0) {
         notify(`Restored ${res.restored} files (${res.failed} files could not be restored).`, 'error');
       } else {
-        notify(`Restored ${res.restored} files back to their original locations.`, 'success');
+        const dirNote = res.removed_dirs && res.removed_dirs > 0 ? ` and removed ${res.removed_dirs} empty folders` : '';
+        notify(`Restored ${res.restored} files back to their original locations${dirNote}.`, 'success');
       }
       await refreshAll();
     } catch (err: any) {
@@ -380,9 +387,13 @@ export default function App() {
   }, [previewData, previewFilter, previewTab]);
 
   // Total stats for dashboard
-  const totalOrganized = useMemo(() => {
-    return historyList.reduce((sum, h) => sum + (h.moved_count || 0), 0);
+  const completedSessions = useMemo(() => {
+    return historyList.filter(h => h.status === 'completed');
   }, [historyList]);
+
+  const totalOrganized = useMemo(() => {
+    return completedSessions.reduce((sum, h) => sum + (h.moved_count || 0), 0);
+  }, [completedSessions]);
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-zinc-100 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 font-sans">
@@ -596,7 +607,7 @@ export default function App() {
                 <div className="card p-4">
                   <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Total Files Organized</div>
                   <div className="mt-2 text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">{totalOrganized}</div>
-                  <div className="mt-1 text-[11px] text-zinc-400">Across {historyList.length} completed sessions</div>
+                  <div className="mt-1 text-[11px] text-zinc-400">Across {completedSessions.length} active sessions</div>
                 </div>
 
                 <div className="card p-4">
@@ -1099,12 +1110,22 @@ export default function App() {
                                       onClick={() => {
                                         const updated = previewData.files.map(f => {
                                           if (f.relative_path === editingFilePath) {
+                                            const nextCat = editCategory.trim() || f.category;
+                                            const nextSubcat = editSubcategory.trim() || f.subcategory;
+                                            let nextFolder = editTargetFolder.trim() || f.target_folder;
+                                            if (
+                                              nextFolder === f.target_folder &&
+                                              nextCat !== f.category &&
+                                              f.target_folder.startsWith('Documents/')
+                                            ) {
+                                              nextFolder = `Documents/${nextCat}`;
+                                            }
                                             return {
                                               ...f,
-                                              target_folder: editTargetFolder.trim() || f.target_folder,
+                                              target_folder: nextFolder,
                                               new_name: editNewName.trim() || f.new_name,
-                                              category: editCategory.trim() || f.category,
-                                              subcategory: editSubcategory.trim() || f.subcategory
+                                              category: nextCat,
+                                              subcategory: nextSubcat
                                             };
                                           }
                                           return f;

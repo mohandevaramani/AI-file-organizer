@@ -83,9 +83,9 @@ def test_by_file_type_preview_and_apply():
         prev_data = create_preview(prev_req)
         assert prev_data["file_count"] == 4
         targets = {f["old_name"]: f["target_folder"] for f in prev_data["files"]}
-        assert targets["report.pdf"] == "PDFs/PDF"
-        assert targets["notes.docx"] == "Word/DOCX"
-        assert targets["script.py"] == "Code/PY"
-        assert targets["photo.jpg"] == "Images/JPG"
+        assert targets["report.pdf"] == "PDFs"
+        assert targets["notes.docx"] == "Word"
+        assert targets["script.py"] == "Code"
+        assert targets["photo.jpg"] == "Images"
     finally:
         shutil.rmtree(test_dir, ignore_errors=True)

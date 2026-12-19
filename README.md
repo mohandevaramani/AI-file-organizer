@@ -1,159 +1,122 @@
 # SortWise — Offline AI-Powered File & Document Organizer
 
-SortWise is a complete, offline desktop application that automatically categorizes and organizes files and documents using local AI models running via Ollama. It operates 100% locally with zero cloud dependencies, guarantees user privacy, provides an interactive preview before applying any filesystem changes, prevents accidental overwrites or file loss, and maintains a full SQLite-backed undo history.
+SortWise is a complete, offline Windows desktop application that automatically categorizes and organizes files and documents using local AI models running via Ollama (`llama3.2:3b`) with a bundled Scikit-learn TF-IDF + rule-based fallback engine. It operates 100% locally with zero cloud dependencies, guarantees user privacy, provides an interactive preview before applying any filesystem changes, prevents accidental overwrites or file loss, and maintains a full SQLite-backed undo history with safe empty-folder cleanup.
 
 ---
 
 ## Key Features
 
-1. **100% Offline AI Document Understanding**
-   - Integrates with local [Ollama](https://ollama.com) instance (default endpoint: `http://127.0.0.1:11434`).
-   - Uses local models such as `llama3.2:3b` (or `llama3.2`) to analyze extracted document contents.
-   - Fallback heuristic classifier ensures classification continues smoothly even if Ollama is paused.
+1. **100% Offline AI & Semantic Document Understanding**
+   - Integrates with local [Ollama](https://ollama.com) (`http://127.0.0.1:11434`) using `llama3.2:3b` with structured JSON output validation, persistent HTTP connection pooling, SQLite/memory classification caching, and circuit-breaker resilience.
+   - Bundled **Scikit-learn TF-IDF + Cosine Similarity** semantic classifier and high-precision structural document rules ensure accurate classification even when Ollama is offline or paused.
+   - Accurately classifies **SSLC & PUC marks cards, Aadhaar cards, PAN cards, Resumes/CVs, Educational Certificates, Bank Statements, Government Documents, Invoices & Bills, Office Documents, and Personal Documents**, with a sensible `Others` fallback for ambiguous files.
 
-2. **Full Text Extraction Across Formats**
-   - **PDF**: Native text extraction with page limits and OCR fallback.
-   - **DOCX**: Extracts structured paragraphs and table contents.
-   - **PPTX**: Extracts slide shapes, bullet points, and speaker notes.
-   - **TXT & Code**: UTF-8 and Latin-1 safe decoding for plain text, markdown, CSV, JSON, Python, JavaScript, HTML, etc.
-   - **Scanned Documents & Images**: OCR support via Tesseract.
+2. **Multi-Format Text Extraction & Built-In Offline OCR**
+   - **PDF**: Metadata + multi-page native text extraction with automatic OCR fallback on scanned PDFs.
+   - **DOCX**: Extracts headers, footers, paragraphs, and table contents.
+   - **PPTX**: Extracts slide shapes, tables, and speaker notes.
+   - **XLSX**: Safe XML spreadsheet text extraction with zip-bomb size guards.
+   - **TXT & Code**: Strict multi-encoding decoding (`utf-8-sig`, `utf-8`, `cp1252`, `latin-1`) for plain text, markdown, CSV, JSON, and source code.
+   - **Scanned Documents & Images**: Automatic EXIF orientation normalization + OCR via **Windows 10/11 built-in offline WinRT OCR** (or Tesseract OCR if installed).
 
-3. **Two Distinct Intelligent Classification Modes**
-   - **Subject Mode**: Classify files against customized, user-defined subjects (e.g. *Computer Science*, *Mathematics*, *Finance*, *Electronics*, *Personal Documents*, *Office & Work*) and their associated subcategories.
-   - **Auto-Discover Mode**: Automatically clusters unorganized documents using TF-IDF feature extraction and KMeans, then uses Ollama to synthesize clean, natural category names without forcing predefined folders.
-   - **By File Type**: Quick fallback organization based on document types (PDFs, Word, Spreadsheets, Presentations, Code, Images, Videos, Audio, Archives).
-
-4. **Logical Nested Folder Structure**
-   - Automatically arranges files into clear, intuitive hierarchies:
+3. **Clean, Intuitive Folder Structure**
+   - Organizes documents cleanly by semantic category without deep nesting or duplicate folders:
      ```text
      Organized Files/
-     ├── PDFs/
-     │   ├── Computer Science/
-     │   │   ├── Python/
-     │   │   └── Data Structures/
-     │   ├── Mathematics/
-     │   │   └── Calculus/
-     │   └── Finance/
-     │       └── Invoices/
-     ├── Word/
-     │   └── Reports/
-     ├── Presentations/
-     └── Spreadsheets/
+     ├── Documents/
+     │   ├── Education/
+     │   ├── Identity/
+     │   ├── Banking/
+     │   ├── Financial/
+     │   ├── Certificates/
+     │   ├── Office/
+     │   ├── Personal/
+     │   └── Others/
+     ├── Media/
+     │   ├── Images/
+     │   ├── Videos/
+     │   └── Audio/
+     ├── Code/
+     └── Archives/
      ```
+   - **Subject Mode**: Classify documents semantically into clean `Documents/<Category>` folders.
+   - **By File Type**: Organize files cleanly into single-level format folders (`PDFs`, `Word`, `Spreadsheets`, `Images`, `Code`, etc.).
 
-5. **Safety First: Full Preview & Safe Movement**
-   - Review proposed destinations, detected categories, and confidence scores before moving any file.
-   - Inline folder editing: adjust the proposed folder directly inside the preview table.
-   - Exclude individual files with one click.
-   - **Zero Data Loss Guarantee**: Never overwrites existing files. If a filename collision occurs, SortWise automatically appends an incremental counter (e.g. `document_1.pdf`).
-   - Original files are never deleted.
-   - Failed operations automatically trigger a rollback to maintain filesystem integrity.
-
-6. **SQLite History & Instant Undo**
-   - Every batch session and file move is permanently tracked in SQLite (`sortwise.db`).
-   - One-click **Undo Session** restores moved files back to their exact original locations.
-
-7. **Clean Desktop Productivity UI**
-   - Professional Windows desktop styling adhering strictly to neutral tones, clean typography, readable tables, and subtle borders.
-   - Dark, Light, and System theme support.
+4. **Safety First: Preview, Validation & Reliable Undo**
+   - Interactive preview table with inline category, folder, and filename editing, duplicate file grouping (fast size-grouped SHA-256 hashing), and one-click duplicate exclusion.
+   - **Zero Data Loss Guarantee**: Validates filenames and destination paths against traversal and reserved Windows names, preserves file extensions on rename, and resolves filename collisions (`_1`, `_2`) without overwriting.
+   - **Reliable Rollback & Undo**: Tracks every moved file and newly created directory in SQLite (`sortwise.db`). Undo restores files to their exact original paths and removes **only** empty folders created by that sorting session.
 
 ---
 
-## Getting Started (Quick Run)
+## Running the Packaged Windows Application
+
+No Python, Node.js, or terminal setup is required for end users:
+
+- **Installer**: Run `SortWise Setup.exe` to install SortWise with Desktop and Start Menu shortcuts.
+- **Portable**: Run `SortWise Portable.exe` directly without installation.
+- **Unpacked**: Run `SortWise.exe` from the unpacked application folder.
+
+### Optional AI Setup (One-Time on Any Windows Laptop)
+1. Install Ollama for Windows from [https://ollama.com](https://ollama.com).
+2. Open PowerShell or Command Prompt once and pull the model:
+   ```cmd
+   ollama pull llama3.2:3b
+   ```
+3. Ensure Ollama is running (`ollama serve` or via the Windows system tray).
+
+---
+
+## Development Setup & Build
 
 ### Prerequisites
 - **Python 3.10+** (with `pip`)
-- **Node.js 18+** (for desktop shell or web frontend)
-- **Ollama** (for local AI classification)
+- **Node.js 18+**
+- **Ollama** (optional for local LLM testing)
 
-### 1. Offline Setup & Verification
-Run the included setup helper script on Windows:
-```cmd
-setup-offline.bat
-```
-Or manually install dependencies:
+### 1. Install Dependencies & Build Frontend
 ```bash
-# Python backend dependencies
 python -m pip install -r backend/requirements.txt
-
-# Frontend dependencies & build
 npm install
 npm run build
 ```
 
-### 2. Launching SortWise Desktop
-Simply double-click:
+### 2. Launch in Development Mode
 ```cmd
 launch-desktop.bat
 ```
-This starts both the local Python backend service and the Electron Windows desktop application shell with native folder dialogs.
-
-Alternatively, to run in browser mode:
+Or run backend and frontend separately:
 ```bash
-# Terminal 1: Backend service
 python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
-
-# Terminal 2: Web frontend
 npm run dev
-# Then open http://localhost:5173
 ```
 
----
+### 3. Build Windows Executables (`SortWise.exe` + Installer)
+```bash
+# 1. Build React frontend
+npm run build
 
-## Ollama Setup Guide (One-Time Setup)
+# 2. Package FastAPI + Scikit-learn backend with PyInstaller
+cd backend
+.\.venv-pkg\Scripts\python.exe -m PyInstaller sortwise-backend.spec --noconfirm
+cd ..
 
-SortWise uses Ollama for local document intelligence. Follow these steps once:
-
-1. **Install Ollama**:
-   Download and install from [https://ollama.com](https://ollama.com).
-
-2. **Download the Recommended Local Model**:
-   Open a terminal / PowerShell window and run:
-   ```cmd
-   ollama pull llama3.2:3b
-   ```
-   *(If you have a higher-spec GPU/system, you can also use `llama3.2` or `mistral:7b`)*.
-
-3. **Start the Ollama Service**:
-   ```cmd
-   ollama serve
-   ```
-   *(On Windows, Ollama usually runs automatically in the system tray).*
-
-4. **Verify Offline Readiness**:
-   - Open SortWise. The sidebar will display **"Ollama Engine: llama3.2:3b — Ready (Offline)"**.
-   - If Ollama is not running, SortWise will display clear instructions and automatically use its built-in heuristic classifier.
+# 3. Package Electron app, NSIS installer, and Portable EXE
+cd desktop
+npm run dist:win
+```
+Outputs are generated in `release-build/` (`SortWise Setup.exe`, `SortWise Portable.exe`, and `win-unpacked/SortWise.exe`).
 
 ---
 
-## Application Structure
+## Verification
 
-- `backend/app/`
-  - `main.py`: FastAPI application exposing REST endpoints for health, files, preview, organization, history, and settings.
-  - `organizer.py`: Core filesystem operations, safe move coordinator, directory traversal validation, and duplicate hashing.
-  - `extractors.py`: Robust text extractors for PDF, DOCX, PPTX, TXT, and OCR fallback.
-  - `ollama_client.py`: Ollama API client, status diagnostics, and AI classification prompts.
-  - `clustering.py`: TF-IDF vectorization and KMeans document clustering for Auto-Discover mode.
-  - `db.py`: SQLite database layer managing subjects, configuration settings, and history sessions.
-  - `schemas.py`: Pydantic request and response models.
-- `desktop/`
-  - `main.cjs`: Electron main process with backend process lifecycle management and native folder pickers.
-  - `preload.cjs`: Secure ContextBridge exposing folder picker to the UI.
-- `src/`
-  - `App.tsx`: Main desktop productivity user interface.
-  - `services/http.ts`: Strongly-typed API client communicating with the backend.
-  - `index.css`: Desktop utility styling and neutral color palette.
-
----
-
-## Project Verification
-
-Run unit tests:
+Run the automated backend test suite:
 ```bash
 python -m pytest backend/tests -v -o pythonpath=backend
 ```
 
-Run frontend build check:
+Run frontend production build check:
 ```bash
 npm run build
 ```
